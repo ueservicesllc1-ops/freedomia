@@ -62,3 +62,25 @@ a {
   outline: 2px solid rgba(91, 108, 255, 0.5);
   outline-offset: 2px;
 }
+
+/* Monaco glyph margin — breakpoints (Run menu) */
+.ide-bp-active {
+  width: 10px !important;
+  height: 10px !important;
+  margin-left: 4px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #e51400;
+  box-sizing: border-box;
+}
+
+.ide-bp-disabled {
+  width: 10px !important;
+  height: 10px !important;
+  margin-left: 4px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #6b6b6b;
+  border: 1px solid #9e9e9e;
+  box-sizing: border-box;
+}

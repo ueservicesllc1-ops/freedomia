@@ -26,12 +26,21 @@ export type AiModel = {
   tier: "fast" | "balanced" | "deep";
 };
 
+/** Optional IDE context: server reads paths from disk and may attach a tree outline. */
+export type ChatContextPayload = {
+  /** Workspace-relative file paths (validated server-side). */
+  attachedFilePaths?: string[];
+  /** Include a summarized project tree for broad questions (@Codebase). */
+  includeCodebase?: boolean;
+};
+
 export type ChatProviderRequest = {
   prompt: string;
   agentId: string;
   modelId: string;
   conversation: Conversation;
   history: ChatMessage[];
+  context?: ChatContextPayload;
 };
 
 export type ChatProviderChunk = {
@@ -65,6 +74,7 @@ export type ChatApiRequest = {
   modelId: string;
   conversation: Conversation;
   history: ChatMessage[];
+  context?: ChatContextPayload;
 };
 
 export type ChatApiResponse = {
@@ -88,5 +98,5 @@ export type ChatState = {
   createConversation: () => void;
   setConversationAgent: (agentId: string) => void;
   setConversationModel: (modelId: string) => void;
-  sendMessage: (content: string) => Promise<void>;
+  sendMessage: (content: string, context?: ChatContextPayload) => Promise<void>;
 };

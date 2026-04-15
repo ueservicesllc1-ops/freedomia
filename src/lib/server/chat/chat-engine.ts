@@ -1,6 +1,7 @@
 import { getServerEnv } from "@/lib/config/env";
 import { getModelConfig } from "@/lib/chat/model-routing";
 import { generateMockResponse } from "@/lib/chat/providers/mock-provider";
+import { buildAugmentedUserPrompt } from "@/lib/server/chat/build-prompt-context";
 import { generateAnthropicResponse } from "@/lib/server/chat/providers/anthropic-provider";
 import { generateOpenAiResponse } from "@/lib/server/chat/providers/openai-provider";
 import type { ChatApiResponse, ChatProviderRequest } from "@/types/chat";
@@ -8,6 +9,12 @@ import type { ChatApiResponse, ChatProviderRequest } from "@/types/chat";
 export async function runServerChatEngine(
   request: ChatProviderRequest,
 ): Promise<ChatApiResponse> {
+  const augmentedPrompt = await buildAugmentedUserPrompt(request);
+  const requestWithPrompt: ChatProviderRequest = {
+    ...request,
+    prompt: augmentedPrompt,
+  };
+
   const modelConfig = getModelConfig(request.modelId);
   if (!modelConfig) {
     return {
@@ -25,7 +32,7 @@ export async function runServerChatEngine(
   try {
     if (provider === "openai") {
       if (!env.openaiApiKey) {
-        const data = await generateMockResponse(request);
+        const data = await generateMockResponse(requestWithPrompt);
         return {
           ok: true,
           data,
@@ -34,7 +41,7 @@ export async function runServerChatEngine(
       }
 
       const data = await generateOpenAiResponse(
-        request,
+        requestWithPrompt,
         env.openaiApiKey,
         modelConfig.providerModel,
       );
@@ -47,7 +54,7 @@ export async function runServerChatEngine(
 
     if (provider === "anthropic") {
       if (!env.anthropicApiKey) {
-        const data = await generateMockResponse(request);
+        const data = await generateMockResponse(requestWithPrompt);
         return {
           ok: true,
           data,
@@ -56,7 +63,7 @@ export async function runServerChatEngine(
       }
 
       const data = await generateAnthropicResponse(
-        request,
+        requestWithPrompt,
         env.anthropicApiKey,
         modelConfig.providerModel,
       );
@@ -67,7 +74,7 @@ export async function runServerChatEngine(
       };
     }
 
-    const data = await generateMockResponse(request);
+    const data = await generateMockResponse(requestWithPrompt);
     return {
       ok: true,
       data,
@@ -86,7 +93,7 @@ export async function runServerChatEngine(
       console.warn("chat-engine provider timeout, using mock fallback");
     }
 
-    const fallback = await generateMockResponse(request);
+    const fallback = await generateMockResponse(requestWithPrompt);
     return {
       ok: true,
       data: fallback,

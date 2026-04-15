@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { getSessionUser } from "@/lib/auth/session";
 import { AuthProvider } from "@/store/auth-store";
 import { redirect } from "next/navigation";
@@ -16,7 +17,9 @@ export default async function InternalLayout({
 
   return (
     <AuthProvider user={user}>
-      <AppShell>{children}</AppShell>
+      <WorkspaceShell>
+        <AppShell>{children}</AppShell>
+      </WorkspaceShell>
     </AuthProvider>
   );
 }

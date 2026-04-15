@@ -92,3 +92,13 @@ export async function readIdeFile(relativePath: string) {
 
   return fs.readFile(absPath, "utf8");
 }
+
+export async function writeIdeFile(relativePath: string, content: string) {
+  const absPath = ensureWorkspacePath(relativePath);
+  const parent = path.dirname(absPath);
+  if (!parent.startsWith(workspaceRoot)) {
+    throw new Error("Invalid path outside workspace");
+  }
+  await fs.mkdir(parent, { recursive: true });
+  await fs.writeFile(absPath, content, "utf8");
+}

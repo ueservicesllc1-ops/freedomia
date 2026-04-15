@@ -13,7 +13,7 @@ import {
   mockConversationMessages,
   mockConversations,
 } from "@/mocks/chat";
-import type { ChatMessage, ChatState, Conversation } from "@/types/chat";
+import type { ChatContextPayload, ChatMessage, ChatState, Conversation } from "@/types/chat";
 
 const ChatContext = createContext<ChatState | undefined>(undefined);
 const chatEngine = createChatEngine();
@@ -130,7 +130,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendMessage = useCallback(
-    async (content: string) => {
+    async (content: string, context?: ChatContextPayload) => {
       const clean = content.trim();
       if (!clean || !activeConversationId || isResponding) return;
       const currentConversation = conversations.find(
@@ -181,38 +181,50 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         [activeConversationId]: [...(prev[activeConversationId] ?? []), assistantPlaceholder],
       }));
 
-      const response = await chatEngine.generateResponse({
+      const priorHistory = messageMap[activeConversationId] ?? [];
+
+      const finalText = await chatEngine.streamChatResponse({
         prompt: clean,
         agentId: currentConversation.agentId,
         modelId: currentConversation.modelId,
         conversation: currentConversation,
-        history: [...(messageMap[activeConversationId] ?? []), userMessage],
+        history: priorHistory,
+        context,
+        onDelta: (text) => {
+          setMessageMap((prev) => ({
+            ...prev,
+            [activeConversationId]: (prev[activeConversationId] ?? []).map((message) =>
+              message.id === assistantMessageId
+                ? {
+                    ...message,
+                    content: text,
+                    state: "streaming" as const,
+                  }
+                : message,
+            ),
+          }));
+        },
       });
 
-      let streamedText = "";
-      for (const chunk of response.chunks) {
-        streamedText += chunk.text;
-        setMessageMap((prev) => ({
-          ...prev,
-          [activeConversationId]: (prev[activeConversationId] ?? []).map((message) =>
-            message.id === assistantMessageId
-              ? {
-                  ...message,
-                  content: streamedText,
-                  state: chunk.done ? "complete" : "streaming",
-                }
-              : message,
-          ),
-        }));
-        await new Promise((resolve) => setTimeout(resolve, 110));
-      }
+      setMessageMap((prev) => ({
+        ...prev,
+        [activeConversationId]: (prev[activeConversationId] ?? []).map((message) =>
+          message.id === assistantMessageId
+            ? {
+                ...message,
+                content: finalText,
+                state: "complete" as const,
+              }
+            : message,
+        ),
+      }));
 
       setConversations((prev) =>
         prev.map((conversation) =>
           conversation.id === activeConversationId
             ? {
                 ...conversation,
-                preview: response.finalText.slice(0, 120),
+                preview: finalText.slice(0, 120),
                 updatedAt: "now",
               }
             : conversation,

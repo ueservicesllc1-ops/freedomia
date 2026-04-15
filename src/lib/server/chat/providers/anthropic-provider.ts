@@ -1,7 +1,5 @@
 import type { ChatProviderRequest, ChatProviderResponse } from "@/types/chat";
-import {
-  buildAgentSystemPrompt,
-} from "@/lib/chat/agent-instructions";
+import { buildFullSystemPrompt } from "@/lib/server/chat/project-context";
 
 type AnthropicTextBlock = {
   type: string;
@@ -12,10 +10,6 @@ type AnthropicResponse = {
   content?: AnthropicTextBlock[];
 };
 
-function getAgentSystemPrompt(agentId: string) {
-  return buildAgentSystemPrompt(agentId);
-}
-
 export async function generateAnthropicResponse(
   request: ChatProviderRequest,
   apiKey: string,
@@ -25,6 +19,7 @@ export async function generateAnthropicResponse(
   const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
+    const system = await buildFullSystemPrompt(request.agentId);
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -34,8 +29,8 @@ export async function generateAnthropicResponse(
       },
       body: JSON.stringify({
         model: providerModel,
-        max_tokens: 600,
-        system: getAgentSystemPrompt(request.agentId),
+        max_tokens: 4096,
+        system,
         messages: [
           ...request.history.slice(-8).map((message) => ({
             role: message.role,
